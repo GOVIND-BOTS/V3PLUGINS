@@ -1,22 +1,48 @@
-# V3MUSIC External Plugins
+# V3PLUGINS — V3Music Deployment
 
-This repository contains **external add-on plugins only** for
-[GOVIND-BOTS/v3_musicbot](https://github.com/GOVIND-BOTS/v3_musicbot).
+This is the **public Railway deployment/launcher repository** for V3Music.
+The actual bot source (music, voice chat, assistant, clone manager, handlers,
+and built-in modules) stays in the separate
+[private core repository](https://github.com/GOVIND-BOTS/v3_musicbot).
 
-The main V3Music repository keeps all of its existing core modules, music
-playback, voice-chat, assistant, clone manager, and built-in handlers. Nothing
-from the core bot is moved here.
+## Architecture
 
-## How it works
+1. Railway deploys this public `V3PLUGINS` repository.
+2. At container startup, `launcher.py` securely fetches the private
+   `GOVIND-BOTS/v3_musicbot` source using a Railway-only GitHub token.
+3. The launcher installs the private core's `requirements.txt` and starts
+   its original `bot.py`.
+4. The private core's optional plugin loader reads trusted add-ons from this
+   repository's `plugins/` folder.
 
-At startup, V3Music reads the `plugins/` directory on the configured branch,
-downloads each top-level Python file, and calls its `register` function.
-A plugin error is logged and does not stop the main bot from starting.
+No private core source or GitHub token is committed to this repository.
 
-## Add a plugin
+## Railway setup
 
-Create a Python file directly inside `plugins/`, for example
-`plugins/my_plugin.py`:
+Connect the Railway service to **GOVIND-BOTS/V3PLUGINS**, branch `main`.
+Keep all existing V3Music environment variables (API_ID, API_HASH, BOT_TOKEN,
+MONGO_DB_URI, SESSION_STRING, and any other settings) in the same Railway
+service.
+
+Add these variables:
+
+- `V3MUSIC_GITHUB_TOKEN`: GitHub fine-grained PAT with **Contents: Read-only**
+  access to only `GOVIND-BOTS/v3_musicbot`.
+- `V3MUSIC_REPOSITORY=GOVIND-BOTS/v3_musicbot`
+- `V3MUSIC_BRANCH=main`
+
+The token must be stored only in Railway Variables. Never add it to source,
+README, plugin files, or commit history.
+
+Optional external-plugin settings (the core loader defaults to these values):
+
+- `PLUGIN_REPO=GOVIND-BOTS/V3PLUGINS`
+- `PLUGIN_BRANCH=main`
+- `PLUGIN_DIRECTORY=plugins`
+
+## Add an external plugin
+
+Add a top-level Python file under `plugins/` and expose a `register` function:
 
 ```python
 from pyrogram import filters
@@ -27,30 +53,13 @@ def register(app, stream, assistant):
         await message.reply_text("Hello from V3PLUGINS!")
 ```
 
-The loader also supports `register(app)` and `register(app, stream)`.
-The function may be synchronous or asynchronous. Keep each plugin self-contained
-and use unique command names to avoid handler conflicts.
+The register function may also accept fewer arguments and may be synchronous
+or asynchronous. External plugins execute with the bot's permissions, so add
+only code you trust and review it before pushing.
 
-Only top-level `.py` files inside `plugins/` are loaded. Files beginning with
-an underscore and `__init__.py` are ignored. Files elsewhere in this repository
-are not executed.
+## Important
 
-## Railway configuration
-
-In the **V3Music Railway service** set:
-
-- `PLUGIN_REPO=GOVIND-BOTS/V3PLUGINS`
-- `PLUGIN_BRANCH=main`
-- `PLUGIN_DIRECTORY=plugins`
-
-These defaults are already built into the loader, so the variables are optional
-unless you use a different repository, branch, or folder.
-
-For a private plugin repository, set `PLUGIN_GITHUB_TOKEN` in Railway to a
-GitHub token with read-only Contents access to this repository. Never commit
-tokens, bot tokens, session strings, or other secrets to this repository.
-
-## Important security note
-
-External plugins are Python code and execute with the same permissions as the
-V3Music process. Add only code you trust. Review every change before pushing it.
+Making the core repository private protects its GitHub source from public
+browsing and cloning. The deployment token is a secret; anyone with access to
+the Railway service's variables or runtime can potentially access the deployed
+source. Restrict Railway project access as well.
