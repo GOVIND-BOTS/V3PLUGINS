@@ -57,7 +57,31 @@ def install_core_requirements():
     if not requirements.is_file():
         raise RuntimeError("Private V3Music repository has no requirements.txt.")
     print("[V3PLUGINS] Installing private core dependencies...", flush=True)
-    run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "-r", str(requirements)])
+    run([
+        sys.executable, "-m", "pip", "install", "--no-cache-dir",
+        "-r", str(requirements),
+    ])
+
+    # PyTgCalls may pull the legacy "pyrogram" distribution. It shares the
+    # same import namespace and can overwrite PyrogramMod's extended API.
+    # Match the private core Dockerfile's final package ordering exactly.
+    print("[V3PLUGINS] Replacing conflicting Pyrogram with PyrogramMod 2.4.1...", flush=True)
+    run([sys.executable, "-m", "pip", "uninstall", "-y", "pyrogram"])
+    run([
+        sys.executable, "-m", "pip", "install", "--no-cache-dir",
+        "--force-reinstall", "--no-deps", "pyrogrammod==2.4.1",
+    ])
+
+    print("[V3PLUGINS] Verifying PyrogramMod styled-button and PyTgCalls APIs...", flush=True)
+    run([
+        sys.executable, "-c",
+        "import pyrogram; "
+        "from pyrogram.types import KeyboardButtonStyle, InlineKeyboardButton; "
+        "from pyrogram.raw.functions.phone import CreateConferenceCall; "
+        "print('Pyrogram version:', pyrogram.__version__); "
+        "print('KeyboardButtonStyle:', KeyboardButtonStyle); "
+        "print('CreateConferenceCall: OK')",
+    ])
 
 
 def start_core():
