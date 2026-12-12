@@ -1,74 +1,397 @@
-# V3PLUGINS — V3Music Railway Deployment
+<!-- V3PLUGINS documentation -->
+<div align="center">
 
-This public repository is the Railway deployment/launcher for V3Music. The original bot source (music, voice chat, assistant, clone manager, handlers and built-in modules) stays in the separate private repository:
-https://github.com/GOVIND-BOTS/v3_musicbot
+# ⚡ V3PLUGINS
+### The deployment gateway for **V3 MUSIC**
 
-## How the connection works
+**One bot. Multiple deployment platforms. Your choice.**
 
-1. Railway deploys this public `V3PLUGINS` repository.
-2. `launcher.py` fetches the private `GOVIND-BOTS/v3_musicbot` repository at startup using a GitHub token stored only in Railway Variables.
-3. The launcher installs the private core's `requirements.txt` and starts its original `bot.py`.
-4. The core's optional plugin loader fetches Python add-ons from this repository's `plugins/` folder.
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Telegram](https://img.shields.io/badge/Telegram-Bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://telegram.org/)
+[![License](https://img.shields.io/badge/Deploy-Your%20Way-8A2BE2?style=for-the-badge)](#-deployment-guides)
 
-## Railway deployment
+**Maintained by [GOVIND-BOTS](https://github.com/GOVIND-BOTS)**
 
-- Connect the Railway service to **GOVIND-BOTS/V3PLUGINS**, branch `main`.
-- Use the repository root as the service root directory.
-- Keep the existing V3Music environment variables in this same Railway service.
-- Railway builds with the included `Dockerfile` and starts `python launcher.py`.
+[Repository](https://github.com/GOVIND-BOTS/V3PLUGINS) · [Telegram](https://t.me/ADISHAV3MUSICBOT)
 
-### Required Railway Variables
+</div>
 
-Add these in Railway → your service → **Variables**. The `.env.example` file in this repository is also provided so Railway can detect and suggest variable names for import. It contains blank placeholders only; it does not contain secrets.
+---
 
-| Variable | Required | What to enter |
-|---|---|---|
-| `API_ID` | Yes | Telegram API ID from my.telegram.org |
-| `API_HASH` | Yes | Telegram API hash from my.telegram.org |
-| `BOT_TOKEN` | Yes | Main Telegram bot token from @BotFather |
-| `SESSION_STRING` | Yes | Authorized Pyrogram assistant session string |
-| `MONGO_DB_URI` | Yes | MongoDB connection URI |
-| `OWNER_ID` | Recommended | Main owner's numeric Telegram user ID |
-| `V3MUSIC_GITHUB_TOKEN` | Yes | Fine-grained GitHub PAT with Contents: Read-only access to only `GOVIND-BOTS/v3_musicbot` |
+## ✨ About
 
-### Optional Railway Variables
+V3PLUGINS is the public deployment gateway and plugin repository for **V3 MUSIC**. It starts the V3 MUSIC runtime and can load compatible add-on plugins from the `plugins/` directory.
 
-| Variable | Default / purpose |
+- 🐳 Docker-based deployment.
+- ☁️ Deploy on supported container platforms.
+- 🖥️ Run on your own Linux VPS.
+- 🔐 Private core access through a GitHub fine-grained token.
+- 🔄 Fetches the configured private core branch whenever the launcher starts.
+- 🧩 Optional external Python plugins.
+
+> **Source and security:** The V3 MUSIC core is maintained separately in a private repository. This repository contains the deployment launcher and public plugin area. Do not publish private tokens, session strings, API hashes, or database credentials.
+
+## 🧭 Deployment guides
+
+Choose a platform:
+
+| Platform | Deployment method |
 |---|---|
-| `TAG_SESSION_STRING` | Optional separate user session for personal tagging |
-| `REDIS_URL` | Optional Redis connection URL; Redis is disabled when blank |
+| [Railway](#1-railway) | GitHub repository + Dockerfile |
+| [Heroku](#2-heroku) | Container Registry / Docker worker |
+| [Render](#3-render) | Background Worker + Docker |
+| [Koyeb](#4-koyeb) | Docker deployment |
+| [Northflank](#5-northflank) | Docker service |
+| [Zeabur](#6-zeabur) | Git / Docker deployment |
+| [Any Linux VPS](#7-linux-vps) | Docker (recommended) or Python |
+| [Other Docker hosts](#8-other-docker-platforms) | Use the included Dockerfile |
+
+---
+
+## 🔑 1. Required environment variables
+
+Add these variables in your hosting provider's environment/secrets settings. Use the same names on every platform.
+
+### Required
+
+| Variable | Description |
+|---|---|
+| `API_ID` | Telegram API ID from [my.telegram.org](https://my.telegram.org) |
+| `API_HASH` | Telegram API hash from [my.telegram.org](https://my.telegram.org) |
+| `BOT_TOKEN` | Main bot token from [@BotFather](https://t.me/BotFather) |
+| `SESSION_STRING` | Authorized Pyrogram assistant session string |
+| `MONGO_DB_URI` | MongoDB connection URI |
+| `V3MUSIC_GITHUB_TOKEN` | Fine-grained GitHub token with **Contents: Read-only** access to the private V3 MUSIC core repository |
+
+### Recommended and optional
+
+| Variable | Purpose |
+|---|---|
+| `OWNER_ID` | Owner's numeric Telegram user ID |
+| `SUDO_USERS` | Comma-separated numeric Telegram user IDs |
 | `MONGO_DB_NAME` | MongoDB database name; default: `v3_musicbot` |
-| `SUDO_USERS` | Comma-separated Telegram numeric user IDs; owner is added automatically |
-| `PUBLIC_OWNER_USERNAME` | Public owner username, without `@` |
+| `REDIS_URL` | Optional Redis connection URL |
+| `TAG_SESSION_STRING` | Optional separate tagging session |
+| `PUBLIC_OWNER_USERNAME` | Public owner username without `@` |
+| `BOT_NAME` | Display name; default: `V3 MUSIC` |
+| `MAIN_BOT_USERNAME` | Main bot username without `@` |
+| `TRIGGER` | Chatbot trigger word; default: `babu` |
 | `WELCOME_IMAGE` | Welcome image URL |
 | `OWNER_WELCOME_IMAGE` | Owner welcome image URL |
 | `START_IMAGE` | Start/promo image URL |
 | `HELP_IMAGE` | Help image URL; defaults to `START_IMAGE` |
 | `SUPPORT_CHAT` | Support chat URL |
 | `SUPPORT_CHANNEL` | Support channel URL |
-| `BOT_NAME` | Display name; default: `V3 MUSIC` |
-| `MAIN_BOT_USERNAME` | Main bot username, without `@` |
-| `TRIGGER` | Chatbot trigger word; default: `babu` |
 | `CHANNEL_SOURCE` | Public media source channel URL |
-| `V3MUSIC_REPOSITORY` | Private core repo; default: `GOVIND-BOTS/v3_musicbot` |
+| `V3MUSIC_REPOSITORY` | Private core repository; default: `GOVIND-BOTS/v3_musicbot` |
 | `V3MUSIC_BRANCH` | Private core branch; default: `main` |
-| `PLUGIN_REPO` | External plugin repo; default: `GOVIND-BOTS/V3PLUGINS` |
+| `PLUGIN_REPO` | Plugin repository; default: `GOVIND-BOTS/V3PLUGINS` |
 | `PLUGIN_BRANCH` | Plugin branch; default: `main` |
 | `PLUGIN_DIRECTORY` | Plugin folder; default: `plugins` |
-| `PLUGIN_GITHUB_TOKEN` | Optional token only if the external plugin repository is private |
+| `PLUGIN_GITHUB_TOKEN` | Optional token if the plugin repository is private |
 | `PLUGIN_TIMEOUT` | Plugin fetch timeout in seconds; default: `25` |
 
-## GitHub token setup
+A blank-value template is available in [`.env.example`](.env.example). Never commit a populated `.env` file.
+
+### GitHub token permissions
 
 Create a fine-grained personal access token with:
-- Repository access: **Only select repositories** → `GOVIND-BOTS/v3_musicbot`
-- Repository permissions: **Contents: Read-only**
+1. Repository access: **Only select repositories**.
+2. Select the private V3 MUSIC core repository.
+3. Repository permissions: **Contents — Read-only**.
 
-Add the token as `V3MUSIC_GITHUB_TOKEN` in Railway Variables. Never commit the token to GitHub, `.env.example`, Dockerfile, or README.
+Set the token as `V3MUSIC_GITHUB_TOKEN` on your host. Do not paste it into this README, source code, Docker image, or public chat.
 
-## External plugins
+---
 
-Place trusted Python plugin files inside `plugins/`. Each plugin must expose a `register` function, for example:
+## ☁️ Deployment guides
+
+### 1. Railway
+
+1. Open [Railway](https://railway.com/) and create a new project.
+2. Choose **Deploy from GitHub Repo**.
+3. Select `GOVIND-BOTS/V3PLUGINS` and branch `main`.
+4. Set the service root directory to `/` (repository root).
+5. Railway will use the included `Dockerfile`.
+6. Add all required variables from the table above.
+7. Deploy and open **Deployments → View Logs**.
+
+The container starts with `python launcher.py`. Check the logs for the private-core commit line:
+
+```text
+[V3PLUGINS] PRIVATE CORE COMMIT: <commit-sha>
+[V3PLUGINS] Starting V3Music core...
+```
+
+The commit SHA confirms which private core revision was fetched by that container start.
+
+### 2. Heroku
+
+V3 MUSIC is a long-running Telegram worker, not a public website. Run it as a **worker process**, not a web dyno.
+
+Heroku's container deployment requires a Heroku app and Container Registry access. The app must define a worker process. Add a `heroku.yml` file at the repository root with:
+
+```yaml
+build:
+  docker:
+    worker: Dockerfile
+run:
+  worker: python launcher.py
+```
+
+Then use the Heroku CLI:
+
+```bash
+heroku login
+heroku create YOUR-APP-NAME
+heroku stack:set container -a YOUR-APP-NAME
+heroku container:login
+heroku config:set API_ID="YOUR_API_ID" -a YOUR-APP-NAME
+heroku config:set API_HASH="YOUR_API_HASH" -a YOUR-APP-NAME
+heroku config:set BOT_TOKEN="YOUR_BOT_TOKEN" -a YOUR-APP-NAME
+heroku config:set SESSION_STRING="YOUR_SESSION_STRING" -a YOUR-APP-NAME
+heroku config:set MONGO_DB_URI="YOUR_MONGODB_URI" -a YOUR-APP-NAME
+heroku config:set V3MUSIC_GITHUB_TOKEN="YOUR_GITHUB_TOKEN" -a YOUR-APP-NAME
+heroku container:push worker -a YOUR-APP-NAME
+heroku container:release worker -a YOUR-APP-NAME
+heroku ps:scale worker=1 -a YOUR-APP-NAME
+heroku logs --tail -a YOUR-APP-NAME
+```
+
+Add the remaining optional variables with `heroku config:set KEY="VALUE" -a YOUR-APP-NAME`. Replace every placeholder before running commands. Heroku pricing, account eligibility, and container availability depend on your current Heroku plan.
+
+### 3. Render
+
+1. Open [Render](https://render.com/) and create a **New Background Worker**.
+2. Connect `GOVIND-BOTS/V3PLUGINS`, branch `main`.
+3. Select **Docker** as the runtime/environment.
+4. Set the Dockerfile path to `./Dockerfile`.
+5. Add the required environment variables in **Environment**.
+6. Create the worker and inspect its logs.
+
+Use a Background Worker because the bot runs continuously and does not need an incoming HTTP port. Do not configure a web health-check port for this worker.
+
+### 4. Koyeb
+
+1. Open [Koyeb](https://www.koyeb.com/) and create an App.
+2. Choose deployment from GitHub and select `GOVIND-BOTS/V3PLUGINS`.
+3. Select branch `main` and Dockerfile build.
+4. Set the run command to `python launcher.py` if the dashboard asks for one.
+5. Add required environment variables/secrets.
+6. Deploy and review runtime logs.
+
+Choose a worker/always-on service configuration suitable for a persistent Telegram bot. Confirm the selected instance does not scale to zero.
+
+### 5. Northflank
+
+1. Open [Northflank](https://northflank.com/) and create a project.
+2. Create a service from a Git repository.
+3. Connect `GOVIND-BOTS/V3PLUGINS` and select `main`.
+4. Choose Dockerfile build and point it to `/Dockerfile`.
+5. Configure the start command as `python launcher.py` if required.
+6. Add the required variables as runtime secrets/environment variables.
+7. Deploy as a continuously running service and inspect build/runtime logs.
+
+### 6. Zeabur
+
+1. Open [Zeabur](https://zeabur.com/) and create a project.
+2. Deploy a service from GitHub.
+3. Select `GOVIND-BOTS/V3PLUGINS`.
+4. Let Zeabur build with the repository's Dockerfile.
+5. Add the required environment variables in the service settings.
+6. Keep the service running continuously and check deployment logs.
+
+If the platform asks for a start command, use `python launcher.py`.
+
+---
+
+## 🖥️ 7. Linux VPS deployment
+
+Works on a recent Ubuntu/Debian VPS. SSH into your server first.
+
+### Option A — Docker (recommended)
+
+Install Docker and Git:
+
+```bash
+sudo apt update
+sudo apt install -y ca-certificates curl git
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+```
+
+Clone the deployment repository:
+
+```bash
+git clone https://github.com/GOVIND-BOTS/V3PLUGINS.git
+cd V3PLUGINS
+```
+
+Create your environment file:
+
+```bash
+nano .env
+```
+
+Paste your real values (one variable per line):
+
+```dotenv
+API_ID=YOUR_API_ID
+API_HASH=YOUR_API_HASH
+BOT_TOKEN=YOUR_BOT_TOKEN
+SESSION_STRING=YOUR_SESSION_STRING
+MONGO_DB_URI=YOUR_MONGODB_URI
+OWNER_ID=YOUR_OWNER_ID
+V3MUSIC_GITHUB_TOKEN=YOUR_GITHUB_TOKEN
+```
+
+Save the file, then protect it and build/start the container:
+
+```bash
+chmod 600 .env
+sudo docker build -t v3plugins:latest .
+sudo docker run -d \
+  --name v3music \
+  --restart unless-stopped \
+  --env-file .env \
+  v3plugins:latest
+```
+
+Useful commands:
+
+```bash
+# View live logs
+sudo docker logs -f v3music
+
+# Restart the bot
+sudo docker restart v3music
+
+# Stop the bot
+sudo docker stop v3music
+
+# Start the bot
+sudo docker start v3music
+
+# Check container status
+sudo docker ps -a
+
+# Update V3PLUGINS and rebuild the image
+cd ~/V3PLUGINS
+git pull
+sudo docker build -t v3plugins:latest .
+sudo docker rm -f v3music
+sudo docker run -d --name v3music --restart unless-stopped --env-file .env v3plugins:latest
+```
+
+Keep `.env` safe. Do not upload it to GitHub or share it publicly.
+
+### Option B — Direct Python on VPS
+
+Use this only if you prefer not to use Docker. The included Dockerfile is recommended because it installs the system packages required by the runtime.
+
+Install system dependencies on Ubuntu/Debian:
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip git ffmpeg   build-essential curl unzip ca-certificates openssl fonts-noto-core chromium
+```
+
+Install Deno:
+
+```bash
+curl -fsSL https://deno.land/install.sh | sh
+echo 'export PATH="$HOME/.deno/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+deno --version
+```
+
+Clone the repository and create a virtual environment:
+
+```bash
+git clone https://github.com/GOVIND-BOTS/V3PLUGINS.git
+cd V3PLUGINS
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Create and fill `.env` as shown in Option A. Load it and start the launcher:
+
+```bash
+set -a
+source .env
+set +a
+python launcher.py
+```
+
+For a production VPS, keep the process alive with a process manager such as systemd or Supervisor. Example systemd service (change the Linux username and absolute directory to match your VPS):
+
+Create `/etc/systemd/system/v3music.service`:
+
+```ini
+[Unit]
+Description=V3 MUSIC Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_LINUX_USER
+WorkingDirectory=/home/YOUR_LINUX_USER/V3PLUGINS
+EnvironmentFile=/home/YOUR_LINUX_USER/V3PLUGINS/.env
+Environment="PATH=/home/YOUR_LINUX_USER/V3PLUGINS/.venv/bin:/home/YOUR_LINUX_USER/.deno/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
+ExecStart=/home/YOUR_LINUX_USER/V3PLUGINS/.venv/bin/python launcher.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start it:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now v3music
+sudo systemctl status v3music
+sudo journalctl -u v3music -f
+```
+
+---
+
+## 🐳 8. Other Docker platforms
+
+Any host that supports a persistent Docker container can run this project.
+
+- **Build context:** repository root
+- **Dockerfile:** `Dockerfile`
+- **Start command:** `python launcher.py`
+- **Required runtime:** persistent/always-on worker
+- **Environment:** add the required variables from the table above
+- **Port:** no inbound web port is required for the Telegram polling worker
+
+Examples include self-hosted Docker servers and managed container platforms. If a provider offers both web and worker services, choose the worker/background option.
+
+---
+
+## 🔄 How startup and updates work
+
+1. The host starts this repository's `launcher.py`.
+2. The launcher reads `V3MUSIC_REPOSITORY`, `V3MUSIC_BRANCH`, and `V3MUSIC_GITHUB_TOKEN`.
+3. It clones the selected private core branch into the runtime.
+4. It installs the core's Python requirements and applies the required PyrogramMod runtime package.
+5. It verifies important runtime imports and starts the core `bot.py`.
+
+A new launcher/container start fetches the latest commit from the configured core branch. A commit to the private core does **not** necessarily trigger a rebuild on every hosting provider; restart/redeploy the service when needed.
+
+## 🧩 External plugins
+
+Put compatible Python add-ons inside `plugins/`. A plugin should expose a `register` function, for example:
 
 ```python
 from pyrogram import filters
@@ -79,17 +402,37 @@ def register(app, stream, assistant):
         await message.reply_text("Hello from V3PLUGINS!")
 ```
 
-Plugins execute with the bot's permissions. Review code before adding it.
+Plugins run with the bot's permissions. Only add code you trust and understand.
 
-## Important notes
+## 🛠️ Troubleshooting
 
-- `railway.json` configures the service build/deploy behavior; Railway does **not** import service environment variables from that file.
-- Railway detects `.env.example` at the repository root and can suggest its variable names in the Variables tab. You must enter the actual values yourself.
-- Keep every secret in Railway Variables. Do not put real tokens, API hashes, session strings, or database credentials in GitHub.
-- Making the core repository private prevents public GitHub browsing/cloning, but anyone with sufficient Railway runtime/project access may still access the deployed source. Restrict Railway access too.
-- Verify the first deployment logs after setting all required variables. A successful GitHub fetch does not by itself prove the Telegram bot has started.
-- Railway currently marks legacy `railway.json` Config-as-Code as deprecated; for an existing service it remains supported until the announced 2027-01-01 cutoff. Check Railway's current migration guidance before creating a new service.
+| Issue | What to check |
+|---|---|
+| Private repository clone fails | Check `V3MUSIC_GITHUB_TOKEN`, selected repository access, and Contents: Read-only permission |
+| Wrong core revision starts | Check `V3MUSIC_BRANCH` and the `[V3PLUGINS] PRIVATE CORE COMMIT` log |
+| Missing environment variable | Add the required variable in the host's service settings |
+| MongoDB connection error | Check URI, database user/password, network access, and allowed IP addresses |
+| Bot stops after terminal closes on VPS | Use Docker restart policy or systemd/Supervisor |
+| Dependency/build failure | Check build logs and confirm the host has enough memory/disk |
+| Bot starts but commands do not respond | Check Telegram token/session validity and runtime logs |
 
-Official docs:
-- https://docs.railway.com/variables
-- https://docs.railway.com/config-as-code
+## 🔒 Security checklist
+
+- Never commit `.env`, bot tokens, API hashes, session strings, or GitHub tokens.
+- Use a fine-grained GitHub token with access only to the private core repository.
+- Keep the private core repository private.
+- Restrict access to your hosting dashboard and VPS.
+- Rotate any credential that has been exposed.
+- Review third-party plugins before enabling them.
+
+---
+
+<div align="center">
+
+### 💜 V3 MUSIC · Powered by GOVIND-BOTS
+
+**Deploy it your way. Keep the music running.**
+
+[GitHub](https://github.com/GOVIND-BOTS/V3PLUGINS) · [Telegram Bot](https://t.me/ADISHAV3MUSICBOT)
+
+</div>
