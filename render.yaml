@@ -1,0 +1,29 @@
+services:
+  - type: worker
+    name: v3music
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    autoDeployTrigger: off
+    envVars:
+      - key: API_ID
+        sync: false
+      - key: API_HASH
+        sync: false
+      - key: BOT_TOKEN
+        sync: false
+      - key: SESSION_STRING
+        sync: false
+      - key: MONGO_DB_URI
+        sync: false
+      - key: V3MUSIC_GITHUB_TOKEN
+        sync: false
+      - key: OWNER_ID
+        sync: false
+      - key: SUDO_USERS
+        sync: false
+      - key: MONGO_DB_NAME
+        value: v3_musicbot
+      - key: REDIS_URL
+        sync: false
