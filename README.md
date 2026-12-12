@@ -32,6 +32,32 @@ V3PLUGINS is the public deployment gateway and plugin repository for **V3 MUSIC*
 
 > **Source and security:** The V3 MUSIC core is maintained separately in a private repository. This repository contains the deployment launcher and public plugin area. Do not publish private tokens, session strings, API hashes, or database credentials.
 
+
+## 🚀 One-click / quick deploy
+
+<div align="center">
+
+[![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://www.heroku.com/deploy?template=https://github.com/GOVIND-BOTS/V3PLUGINS)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FGOVIND-BOTS%2FV3PLUGINS)
+
+[![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?type=git&builder=dockerfile&repository=github.com%2FGOVIND-BOTS%2FV3PLUGINS&branch=main&name=v3music&service_type=worker&command=python%20launcher.py)
+
+[![Open Railway](https://img.shields.io/badge/Deploy%20on-Railway-7B2DFF?style=for-the-badge&logo=railway&logoColor=white)](https://railway.com/new)
+[![Open Northflank](https://img.shields.io/badge/Deploy%20on-Northflank-00AEEF?style=for-the-badge)](https://app.northflank.com/)
+[![Open Zeabur](https://img.shields.io/badge/Deploy%20on-Zeabur-5B4BDB?style=for-the-badge)](https://dash.zeabur.com/)
+[![VPS Guide](https://img.shields.io/badge/Deploy%20on-Linux%20VPS-222222?style=for-the-badge&logo=linux&logoColor=white)](#7-linux-vps-deployment)
+
+</div>
+
+**Before deploying:** Each platform will ask you to configure the required environment variables listed below. In particular, you must provide your own `V3MUSIC_GITHUB_TOKEN` to fetch the private V3 MUSIC core. Never put secrets in a public URL.
+
+- **Heroku, Render and Koyeb:** buttons open their provider-specific deployment flow using the manifests/configuration in this repository.
+- **Railway:** opens a new Railway project; choose **Deploy from GitHub Repo** and select `GOVIND-BOTS/V3PLUGINS`. A true Railway one-click template button requires a template created and published from the project owner's Railway workspace.
+- **Northflank:** opens the dashboard; create a Docker service from this GitHub repository.
+- **Zeabur:** opens the dashboard; deploy this GitHub repository as a Dockerfile service. Zeabur's branded one-click template button requires a template created in the owner's Zeabur account.
+- **VPS:** jumps directly to the copy-paste Linux deployment commands.
+
 ## 🧭 Deployment guides
 
 Choose a platform:
@@ -130,17 +156,7 @@ The commit SHA confirms which private core revision was fetched by that containe
 
 V3 MUSIC is a long-running Telegram worker, not a public website. Run it as a **worker process**, not a web dyno.
 
-Heroku's container deployment requires a Heroku app and Container Registry access. The app must define a worker process. Add a `heroku.yml` file at the repository root with:
-
-```yaml
-build:
-  docker:
-    worker: Dockerfile
-run:
-  worker: python launcher.py
-```
-
-Then use the Heroku CLI:
+Heroku's one-click setup uses the included `app.json` and `heroku.yml` manifests to configure a Docker-based **worker**. The Heroku button is supported on eligible Cedar-generation apps; Heroku documents that Buttons cannot create Fir-generation apps. If the button is unavailable for your account, use the CLI deployment commands below. Heroku Container Registry access and a supported Heroku plan are required:
 
 ```bash
 heroku login
@@ -159,27 +175,23 @@ heroku ps:scale worker=1 -a YOUR-APP-NAME
 heroku logs --tail -a YOUR-APP-NAME
 ```
 
-Add the remaining optional variables with `heroku config:set KEY="VALUE" -a YOUR-APP-NAME`. Replace every placeholder before running commands. Heroku pricing, account eligibility, and container availability depend on your current Heroku plan.
+Add the remaining optional variables with `heroku config:set KEY="VALUE" -a YOUR-APP-NAME`. Replace every placeholder before running commands. Heroku pricing, account eligibility, and container availability depend on your current Heroku plan. The one-click button requires a supported Heroku app generation; see the [Heroku Button documentation](https://devcenter.heroku.com/articles/heroku-button).
 
 ### 3. Render
 
-1. Open [Render](https://render.com/) and create a **New Background Worker**.
-2. Connect `GOVIND-BOTS/V3PLUGINS`, branch `main`.
-3. Select **Docker** as the runtime/environment.
-4. Set the Dockerfile path to `./Dockerfile`.
-5. Add the required environment variables in **Environment**.
-6. Create the worker and inspect its logs.
+1. Click the **Deploy to Render** button above.
+2. Render reads the included `render.yaml` Blueprint and prepares a Docker Background Worker.
+3. Review the service, then provide the required environment variables/secrets when prompted or in the service's Environment settings.
+4. Approve the deployment and inspect its logs.
 
 Use a Background Worker because the bot runs continuously and does not need an incoming HTTP port. Do not configure a web health-check port for this worker.
 
 ### 4. Koyeb
 
-1. Open [Koyeb](https://www.koyeb.com/) and create an App.
-2. Choose deployment from GitHub and select `GOVIND-BOTS/V3PLUGINS`.
-3. Select branch `main` and Dockerfile build.
-4. Set the run command to `python launcher.py` if the dashboard asks for one.
-5. Add required environment variables/secrets.
-6. Deploy and review runtime logs.
+1. Click the **Deploy to Koyeb** button above.
+2. Confirm the GitHub repository, `main` branch, Dockerfile builder and worker service.
+3. Add required environment variables/secrets.
+4. Deploy and review runtime logs.
 
 Choose a worker/always-on service configuration suitable for a persistent Telegram bot. Confirm the selected instance does not scale to zero.
 
