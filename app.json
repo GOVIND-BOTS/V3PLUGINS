@@ -1,0 +1,61 @@
+{
+  "name": "V3 MUSIC",
+  "description": "V3 MUSIC Telegram bot worker powered by GOVIND-BOTS.",
+  "repository": "https://github.com/GOVIND-BOTS/V3PLUGINS",
+  "keywords": [
+    "telegram",
+    "music",
+    "bot",
+    "v3music"
+  ],
+  "stack": "container",
+  "formation": {
+    "worker": {
+      "quantity": 1,
+      "size": "standard-1x"
+    }
+  },
+  "env": {
+    "API_ID": {
+      "description": "Telegram API ID from my.telegram.org",
+      "required": true
+    },
+    "API_HASH": {
+      "description": "Telegram API hash from my.telegram.org",
+      "required": true
+    },
+    "BOT_TOKEN": {
+      "description": "Main Telegram bot token from @BotFather",
+      "required": true
+    },
+    "SESSION_STRING": {
+      "description": "Authorized Pyrogram assistant session string",
+      "required": true
+    },
+    "MONGO_DB_URI": {
+      "description": "MongoDB connection URI",
+      "required": true
+    },
+    "V3MUSIC_GITHUB_TOKEN": {
+      "description": "Fine-grained GitHub token with Contents: Read-only access to GOVIND-BOTS/v3_musicbot",
+      "required": true
+    },
+    "OWNER_ID": {
+      "description": "Owner Telegram numeric user ID",
+      "required": false
+    },
+    "SUDO_USERS": {
+      "description": "Comma-separated Telegram numeric user IDs",
+      "required": false
+    },
+    "MONGO_DB_NAME": {
+      "description": "MongoDB database name",
+      "value": "v3_musicbot",
+      "required": false
+    },
+    "REDIS_URL": {
+      "description": "Optional Redis connection URL",
+      "required": false
+    }
+  }
+}
