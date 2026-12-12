@@ -50,6 +50,10 @@ def fetch_private_core():
         env=git_env,
     )
     print("[V3PLUGINS] Private core fetched successfully.", flush=True)
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=CORE_DIR, text=True
+    ).strip()
+    print(f"[V3PLUGINS] PRIVATE CORE COMMIT: {commit}", flush=True)
 
 
 def install_core_requirements():
@@ -72,13 +76,18 @@ def install_core_requirements():
         "--force-reinstall", "--no-deps", "pyrogrammod==2.4.1",
     ])
 
-    print("[V3PLUGINS] Verifying PyrogramMod styled-button and PyTgCalls APIs...", flush=True)
+    print("[V3PLUGINS] Verifying runtime packages and PyrogramMod APIs...", flush=True)
     run([
         sys.executable, "-c",
-        "import pyrogram; "
+        "import importlib.metadata as m; "
+        "import yt_dlp, pyrogram; "
+        "from pathlib import Path; "
         "from pyrogram.types import KeyboardButtonStyle, InlineKeyboardButton; "
         "from pyrogram.raw.functions.phone import CreateConferenceCall; "
         "print('Pyrogram version:', pyrogram.__version__); "
+        "print('yt-dlp version:', yt_dlp.version.__version__); "
+        "print('yt-dlp-getpot-wpc:', m.version('yt-dlp-getpot-wpc')); "
+        "print('youtube.py exists:', Path('youtube.py').is_file()); "
         "print('KeyboardButtonStyle:', KeyboardButtonStyle); "
         "print('CreateConferenceCall: OK')",
     ])
