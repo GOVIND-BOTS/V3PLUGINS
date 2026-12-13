@@ -1,33 +1,94 @@
-"""Railway entrypoint for the private V3Music core repository.
+"""Railway entrypoint for V3PLUGINS.
 
-Required Railway variable:
-    V3MUSIC_GITHUB_TOKEN - fine-grained token with read-only Contents access
-                           to GOVIND-BOTS/v3_musicbot.
+Customer deployments download a versioned core bundle from this public
+repository's Releases and do not need a GitHub token. The maintainer can keep
+using V3MUSIC_GITHUB_TOKEN for direct private-repository cloning.
 """
 import base64
 import os
 import shutil
 import subprocess
 import sys
-from pathlib import Path
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent
 CORE_DIR = ROOT / "private_v3music"
 REPOSITORY = os.getenv("V3MUSIC_REPOSITORY", "GOVIND-BOTS/v3_musicbot").strip()
 BRANCH = os.getenv("V3MUSIC_BRANCH", "main").strip() or "main"
+PUBLIC_CORE_URL = (
+    "https://github.com/GOVIND-BOTS/V3PLUGINS/"
+    "releases/download/v3music-core/v3music-core.zip"
+)
 
 
 def run(command, *, cwd=None, env=None):
     subprocess.run(command, cwd=cwd, env=env, check=True)
 
 
+def _replace_core_from_archive(archive_path):
+    staging = Path(tempfile.mkdtemp(prefix="v3music-core-", dir=str(ROOT)))
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            for member in archive.infolist():
+                name = PurePosixPath(member.filename)
+                if name.is_absolute() or ".." in name.parts:
+                    raise RuntimeError("Core bundle contains an unsafe archive path.")
+            archive.extractall(staging)
+
+        extracted = staging / "private_v3music"
+        if not (extracted / "bot.py").is_file() or not (extracted / "requirements.txt").is_file():
+            raise RuntimeError("Downloaded core bundle is incomplete (bot.py/requirements.txt missing).")
+
+        backup = ROOT / "private_v3music.previous"
+        if backup.exists():
+            shutil.rmtree(backup)
+        if CORE_DIR.exists():
+            CORE_DIR.rename(backup)
+        try:
+            extracted.rename(CORE_DIR)
+        except Exception:
+            if backup.exists() and not CORE_DIR.exists():
+                backup.rename(CORE_DIR)
+            raise
+        if backup.exists():
+            shutil.rmtree(backup)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def fetch_public_core_bundle():
+    print("[V3PLUGINS] No GitHub token found; downloading the published V3Music core bundle.", flush=True)
+    with tempfile.NamedTemporaryFile(prefix="v3music-core-", suffix=".zip", dir=str(ROOT), delete=False) as temp:
+        archive_path = Path(temp.name)
+    try:
+        request = urllib.request.Request(
+            PUBLIC_CORE_URL,
+            headers={"User-Agent": "V3PLUGINS-Core-Installer/1.0"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=180) as response, archive_path.open("wb") as output:
+                shutil.copyfileobj(response, output)
+        except Exception as exc:
+            raise RuntimeError(
+                "Could not download the V3Music core bundle. The maintainer must "
+                "publish it from GitHub Actions (Actions > Publish private V3Music core)."
+            ) from exc
+        if archive_path.stat().st_size < 1024:
+            raise RuntimeError("Downloaded V3Music core bundle is unexpectedly small.")
+        _replace_core_from_archive(archive_path)
+        print("[V3PLUGINS] Public core bundle downloaded and extracted.", flush=True)
+    finally:
+        archive_path.unlink(missing_ok=True)
+
+
 def fetch_private_core():
     token = os.getenv("V3MUSIC_GITHUB_TOKEN", "").strip()
     if not token:
-        raise RuntimeError(
-            "V3MUSIC_GITHUB_TOKEN is missing. Add a GitHub fine-grained token "
-            "with read-only Contents access to the private v3_musicbot repository."
-        )
+        fetch_public_core_bundle()
+        return
     if "/" not in REPOSITORY:
         raise RuntimeError("V3MUSIC_REPOSITORY must use OWNER/REPOSITORY format.")
 
@@ -44,7 +105,7 @@ def fetch_private_core():
     })
 
     url = f"https://github.com/{REPOSITORY}.git"
-    print(f"[V3PLUGINS] Fetching private core {REPOSITORY}@{BRANCH}", flush=True)
+    print(f"[V3PLUGINS] Fetching private core {REPOSITORY}@{BRANCH} using maintainer token.", flush=True)
     run(
         ["git", "clone", "--depth", "1", "--branch", BRANCH, url, str(CORE_DIR)],
         env=git_env,
@@ -59,8 +120,8 @@ def fetch_private_core():
 def install_core_requirements():
     requirements = CORE_DIR / "requirements.txt"
     if not requirements.is_file():
-        raise RuntimeError("Private V3Music repository has no requirements.txt.")
-    print("[V3PLUGINS] Installing private core dependencies...", flush=True)
+        raise RuntimeError("V3Music core bundle has no requirements.txt.")
+    print("[V3PLUGINS] Installing V3Music core dependencies...", flush=True)
     run([
         sys.executable, "-m", "pip", "install", "--no-cache-dir",
         "-r", str(requirements),
@@ -68,7 +129,6 @@ def install_core_requirements():
 
     # PyTgCalls may pull the legacy "pyrogram" distribution. It shares the
     # same import namespace and can overwrite PyrogramMod's extended API.
-    # Match the private core Dockerfile's final package ordering exactly.
     print("[V3PLUGINS] Replacing conflicting Pyrogram with PyrogramMod 2.4.1...", flush=True)
     run([sys.executable, "-m", "pip", "uninstall", "-y", "pyrogram"])
     run([
@@ -96,19 +156,18 @@ def install_core_requirements():
 def start_core():
     bot_file = CORE_DIR / "bot.py"
     if not bot_file.is_file():
-        raise RuntimeError("Private V3Music repository has no bot.py.")
+        raise RuntimeError("V3Music core bundle has no bot.py.")
     print("[V3PLUGINS] Starting V3Music core...", flush=True)
     os.chdir(CORE_DIR)
     os.execv(sys.executable, [sys.executable, "bot.py"])
 
 
 if __name__ == "__main__":
-    # Hosted mode is enrollment-only and never downloads private source.
+    # Keep the opt-in hosted-agent mode untouched for existing installations.
     if os.getenv("V3_HOSTED_API_URL", "").strip():
         from hosted_agent import main as hosted_main
         hosted_main()
     else:
-        # Preserve existing single-tenant deployments during migration.
         fetch_private_core()
         install_core_requirements()
         start_core()
