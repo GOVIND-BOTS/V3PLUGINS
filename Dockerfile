@@ -15,6 +15,7 @@ ENV PATH="/root/.deno/bin:$PATH"
 RUN deno --version
 
 COPY launcher.py /app/launcher.py
+COPY hosted_agent.py /app/hosted_agent.py
 COPY railway.json /app/railway.json
 
 CMD ["python", "launcher.py"]
