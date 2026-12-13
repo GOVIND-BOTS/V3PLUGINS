@@ -40,8 +40,8 @@ V3PLUGINS is the public deployment gateway and plugin repository for **V3 MUSIC*
 - 🐳 Docker-based deployment.
 - ☁️ Deploy on supported container platforms.
 - 🖥️ Run on your own Linux VPS.
-- 🔐 Private core access through a GitHub fine-grained token.
-- 🔄 Fetches the configured private core branch whenever the launcher starts.
+- 🔐 Tokenless customer deployment through a published core bundle.
+- 🔄 Maintainer can keep direct private-core cloning with its existing token.
 - 🧩 Optional external Python plugins.
 
 > **Source and security:** The V3 MUSIC core is maintained separately in a private repository. This repository contains the deployment launcher and public plugin area. Do not publish private tokens, session strings, API hashes, or database credentials.
@@ -177,7 +177,6 @@ heroku config:set API_HASH="YOUR_API_HASH" -a YOUR-APP-NAME
 heroku config:set BOT_TOKEN="YOUR_BOT_TOKEN" -a YOUR-APP-NAME
 heroku config:set SESSION_STRING="YOUR_SESSION_STRING" -a YOUR-APP-NAME
 heroku config:set MONGO_DB_URI="YOUR_MONGODB_URI" -a YOUR-APP-NAME
-heroku config:set V3MUSIC_GITHUB_TOKEN="YOUR_GITHUB_TOKEN" -a YOUR-APP-NAME
 heroku container:push worker -a YOUR-APP-NAME
 heroku container:release worker -a YOUR-APP-NAME
 heroku ps:scale worker=1 -a YOUR-APP-NAME
@@ -402,12 +401,12 @@ Examples include self-hosted Docker servers and managed container platforms. If 
 ## 🔄 How startup and updates work
 
 1. The host starts this repository's `launcher.py`.
-2. The launcher reads `V3MUSIC_REPOSITORY`, `V3MUSIC_BRANCH`, and `V3MUSIC_GITHUB_TOKEN`.
-3. It clones the selected private core branch into the runtime.
+2. If `V3MUSIC_GITHUB_TOKEN` is present (maintainer deployment), the launcher clones the private core directly.
+3. Otherwise, it downloads the latest `v3music-core.zip` release bundle; customer deployments need no GitHub token.
 4. It installs the core's Python requirements and applies the required PyrogramMod runtime package.
 5. It verifies important runtime imports and starts the core `bot.py`.
 
-A new launcher/container start fetches the latest commit from the configured core branch. A commit to the private core does **not** necessarily trigger a rebuild on every hosting provider; restart/redeploy the service when needed.
+The published bundle is refreshed daily by GitHub Actions. The maintainer can also run **Actions → Publish private V3Music core** manually after a core update. See [Tokenless deployment](TOKENLESS_DEPLOYMENT.md).
 
 ## 🧩 External plugins
 
@@ -428,7 +427,7 @@ Plugins run with the bot's permissions. Only add code you trust and understand.
 
 | Issue | What to check |
 |---|---|
-| Private repository clone fails | Check `V3MUSIC_GITHUB_TOKEN`, selected repository access, and Contents: Read-only permission |
+| Core bundle download fails | Confirm the maintainer has published the `v3music-core` release from GitHub Actions and that the release asset exists |
 | Wrong core revision starts | Check `V3MUSIC_BRANCH` and the `[V3PLUGINS] PRIVATE CORE COMMIT` log |
 | Missing environment variable | Add the required variable in the host's service settings |
 | MongoDB connection error | Check URI, database user/password, network access, and allowed IP addresses |
@@ -439,7 +438,7 @@ Plugins run with the bot's permissions. Only add code you trust and understand.
 ## 🔒 Security checklist
 
 - Never commit `.env`, bot tokens, API hashes, session strings, or GitHub tokens.
-- Use a fine-grained GitHub token with access only to the private core repository.
+- Store the maintainer's read-only core token only as the `V3MUSIC_GITHUB_TOKEN` Actions secret in V3PLUGINS; customers do not need it.
 - Keep the private core repository private.
 - Restrict access to your hosting dashboard and VPS.
 - Rotate any credential that has been exposed.
