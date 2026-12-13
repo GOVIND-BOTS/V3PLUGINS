@@ -1,0 +1,67 @@
+name: Publish private V3Music core
+
+on:
+  workflow_dispatch:
+    inputs:
+      core_branch:
+        description: Private V3Music branch to publish
+        required: true
+        default: main
+  schedule:
+    - cron: "17 5 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-v3music-core
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out public deployer
+        uses: actions/checkout@v4
+
+      - name: Clone private V3Music core
+        env:
+          CORE_TOKEN: ${{ secrets.V3MUSIC_GITHUB_TOKEN }}
+          CORE_BRANCH: ${{ inputs.core_branch || 'main' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CORE_TOKEN}" ]; then
+            echo "::error::Add V3MUSIC_GITHUB_TOKEN as a repository Actions secret in GOVIND-BOTS/V3PLUGINS."
+            exit 1
+          fi
+          AUTH="$(printf 'x-access-token:%s' "$CORE_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
+            clone --depth 1 --branch "$CORE_BRANCH" \
+            https://github.com/GOVIND-BOTS/v3_musicbot.git "$RUNNER_TEMP/v3_musicbot"
+          test -f "$RUNNER_TEMP/v3_musicbot/bot.py"
+          test -f "$RUNNER_TEMP/v3_musicbot/requirements.txt"
+          git -C "$RUNNER_TEMP/v3_musicbot" rev-parse HEAD | tee "$RUNNER_TEMP/core-commit.txt"
+
+      - name: Build clean core bundle
+        run: |
+          set -euo pipefail
+          git -C "$RUNNER_TEMP/v3_musicbot" archive \
+            --format=zip --prefix=private_v3music/ HEAD \
+            -o "$RUNNER_TEMP/v3music-core.zip"
+          unzip -l "$RUNNER_TEMP/v3music-core.zip" | grep -E 'private_v3music/(bot.py|requirements.txt)$'
+          sha256sum "$RUNNER_TEMP/v3music-core.zip"
+
+      - name: Publish/update public core release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3music-core
+          name: V3Music Core (latest)
+          body: |
+            Automatically generated deployment bundle from the private GOVIND-BOTS/v3_musicbot repository.
+            The source repository remains private. This release asset is intentionally downloadable by V3PLUGINS customer deployments.
+          files: ${{ runner.temp }}/v3music-core.zip
+          overwrite_files: true
+          make_latest: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
