@@ -21,6 +21,20 @@
 
 ## ✨ About
 
+### Hosted deployment (private core stays on GOVIND-BOTS servers)
+
+V3PLUGINS now supports an opt-in hosted-agent mode. When `V3_HOSTED_API_URL` is set, the public launcher runs only `hosted_agent.py`: it submits the deployer's own Telegram credentials to the GOVIND-BOTS control plane over HTTPS and displays tenant status. It does **not** clone, download, or contain the private V3 MUSIC source.
+
+Hosted mode requires an enrollment key issued by GOVIND-BOTS. The first enrollment validates the BotFather token and assistant user session, then saves a one-time installation key in `/data/v3_music_installation.json`. Attach persistent storage at `/data` so restarts do not create duplicate tenant registrations. The enrollment key is only for enrollment; it is not a GitHub token and must not be published.
+
+Required hosted-agent variables:
+- `V3_HOSTED_API_URL`: HTTPS URL of the GOVIND-BOTS hosted control plane.
+- `V3_HOSTED_ENROLLMENT_KEY`: enrollment key supplied privately by GOVIND-BOTS.
+- `API_ID`, `API_HASH`, `BOT_TOKEN`, `SESSION_STRING`, `OWNER_ID`: the deployer's own Telegram credentials.
+
+In hosted mode, customer deployments do not need `V3MUSIC_GITHUB_TOKEN` or `MONGO_DB_URI`. Keep the existing legacy variables below only if you intentionally use the old private-core clone deployment.
+
+
 V3PLUGINS is the public deployment gateway and plugin repository for **V3 MUSIC**. It starts the V3 MUSIC runtime and can load compatible add-on plugins from the `plugins/` directory.
 
 - 🐳 Docker-based deployment.
