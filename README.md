@@ -93,27 +93,28 @@ Choose a platform:
 
 Add these variables in your hosting provider's environment/secrets settings. Use the same names on every platform.
 
-### Required
+### Required customer variables
 
-| Variable | Description |
+| Variable | What to enter |
 |---|---|
 | `API_ID` | Telegram API ID from [my.telegram.org](https://my.telegram.org) |
 | `API_HASH` | Telegram API hash from [my.telegram.org](https://my.telegram.org) |
-| `BOT_TOKEN` | Main bot token from [@BotFather](https://t.me/BotFather) |
-| `SESSION_STRING` | Authorized Pyrogram assistant session string |
-| `MONGO_DB_URI` | MongoDB connection URI |
-| `V3MUSIC_GITHUB_TOKEN` | Optional maintainer-only token for direct private-core cloning. Customers should leave it unset. |
+| `BOT_TOKEN` | Your bot token from [@BotFather](https://t.me/BotFather) |
+| `SESSION_STRING` | A valid Pyrogram assistant/user-account session string |
+| `MONGO_DB_URI` | Your MongoDB Atlas connection URI |
+| `OWNER_ID` | Your own numeric Telegram user ID. Set this so you are the bot owner. |
 
-### Recommended and optional
+**Important:** `OWNER_ID` must be set to the customer's own Telegram ID. If it is left blank, the core currently falls back to the maintainer's default owner ID. `SUDO_USERS` is optional; the configured owner is automatically added to the sudo list.
+
+### Optional variables
 
 | Variable | Purpose |
 |---|---|
-| `OWNER_ID` | Owner's numeric Telegram user ID |
-| `SUDO_USERS` | Comma-separated numeric Telegram user IDs |
-| `MONGO_DB_NAME` | MongoDB database name; default: `v3_musicbot` |
-| `REDIS_URL` | Optional Redis connection URL |
-| `TAG_SESSION_STRING` | Optional separate tagging session |
+| `SUDO_USERS` | Extra sudo user IDs, comma-separated; leave blank if none |
 | `PUBLIC_OWNER_USERNAME` | Public owner username without `@` |
+| `TAG_SESSION_STRING` | Separate personal session for tagging features |
+| `REDIS_URL` | Redis connection URL; optional |
+| `MONGO_DB_NAME` | MongoDB database name; default: `v3_musicbot` |
 | `BOT_NAME` | Display name; default: `V3 MUSIC` |
 | `MAIN_BOT_USERNAME` | Main bot username without `@` |
 | `TRIGGER` | Chatbot trigger word; default: `babu` |
@@ -124,15 +125,12 @@ Add these variables in your hosting provider's environment/secrets settings. Use
 | `SUPPORT_CHAT` | Support chat URL |
 | `SUPPORT_CHANNEL` | Support channel URL |
 | `CHANNEL_SOURCE` | Public media source channel URL |
-| `V3MUSIC_REPOSITORY` | Private core repository; default: `GOVIND-BOTS/v3_musicbot` |
-| `V3MUSIC_BRANCH` | Private core branch; default: `main` |
-| `PLUGIN_REPO` | Plugin repository; default: `GOVIND-BOTS/V3PLUGINS` |
-| `PLUGIN_BRANCH` | Plugin branch; default: `main` |
+| `PLUGIN_REPO` | External plugin repository; default: `GOVIND-BOTS/V3PLUGINS` |
+| `PLUGIN_BRANCH` | External plugin branch; default: `main` |
 | `PLUGIN_DIRECTORY` | Plugin folder; default: `plugins` |
-| `PLUGIN_GITHUB_TOKEN` | Optional token if the plugin repository is private |
 | `PLUGIN_TIMEOUT` | Plugin fetch timeout in seconds; default: `25` |
 
-A blank-value template is available in [`.env.example`](.env.example). Never commit a populated `.env` file.
+You do **not** need `V3MUSIC_GITHUB_TOKEN`, `V3MUSIC_REPOSITORY` or `V3MUSIC_BRANCH` for a customer deployment. The core bundle is downloaded automatically. A complete blank template is available in [` .env.example `](.env.example) (remove the extra space if copying the path). Never commit a populated `.env` file.
 
 ### GitHub token permissions
 
