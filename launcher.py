@@ -103,6 +103,12 @@ def start_core():
 
 
 if __name__ == "__main__":
-    fetch_private_core()
-    install_core_requirements()
-    start_core()
+    # Hosted mode is enrollment-only and never downloads private source.
+    if os.getenv("V3_HOSTED_API_URL", "").strip():
+        from hosted_agent import main as hosted_main
+        hosted_main()
+    else:
+        # Preserve existing single-tenant deployments during migration.
+        fetch_private_core()
+        install_core_requirements()
+        start_core()
