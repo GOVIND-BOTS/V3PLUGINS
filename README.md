@@ -130,7 +130,7 @@ Add these variables in your hosting provider's environment/secrets settings. Use
 | `PLUGIN_DIRECTORY` | Plugin folder; default: `plugins` |
 | `PLUGIN_TIMEOUT` | Plugin fetch timeout in seconds; default: `25` |
 
-You do **not** need `V3MUSIC_GITHUB_TOKEN`, `V3MUSIC_REPOSITORY` or `V3MUSIC_BRANCH` for a customer deployment. The core bundle is downloaded automatically. A complete blank template is available in [` .env.example `](.env.example) (remove the extra space if copying the path). Never commit a populated `.env` file.
+You do **not** need `V3MUSIC_GITHUB_TOKEN`, `V3MUSIC_REPOSITORY` or `V3MUSIC_BRANCH` for a customer deployment. The core bundle is downloaded automatically. A complete blank template is available in [`.env.example`](.env.example). Never commit a populated `.env` file.
 
 ### GitHub token permissions
 
@@ -150,14 +150,15 @@ Customers do not need to create a GitHub token. The maintainer adds one read-onl
 6. Add the required Telegram, MongoDB and owner variables. Do not add `V3MUSIC_GITHUB_TOKEN` for a customer deployment.
 7. Deploy and open **Deployments → View Logs**.
 
-The container starts with `python launcher.py`. Check the logs for the private-core commit line:
+The container starts with `python launcher.py`. For a customer deployment, check the logs for these messages:
 
 ```text
-[V3PLUGINS] PRIVATE CORE COMMIT: <commit-sha>
+[V3PLUGINS] No GitHub token found; downloading the published V3Music core bundle.
+[V3PLUGINS] Public core bundle downloaded and extracted.
 [V3PLUGINS] Starting V3Music core...
 ```
 
-The commit SHA confirms which private core revision was fetched by that container start.
+The maintainer's own deployment may instead show `PRIVATE CORE COMMIT` when it clones the private repository directly.
 
 ### 2. Heroku
 
