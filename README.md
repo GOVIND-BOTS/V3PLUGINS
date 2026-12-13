@@ -64,7 +64,7 @@ V3PLUGINS is the public deployment gateway and plugin repository for **V3 MUSIC*
 
 </div>
 
-**Before deploying:** Each platform will ask you to configure the required environment variables listed below. In particular, you must provide your own `V3MUSIC_GITHUB_TOKEN` to fetch the private V3 MUSIC core. Never put secrets in a public URL.
+**Before deploying:** Configure your own Telegram, MongoDB and owner environment variables. Customer deployments do **not** need a GitHub token: the launcher downloads the latest published core bundle automatically. The maintainer publishes that bundle through GitHub Actions; see [Tokenless deployment](TOKENLESS_DEPLOYMENT.md).
 
 - **Heroku, Render and Koyeb:** buttons open their provider-specific deployment flow using the manifests/configuration in this repository.
 - **Railway:** opens a new Railway project; choose **Deploy from GitHub Repo** and select `GOVIND-BOTS/V3PLUGINS`. A true Railway one-click template button requires a template created and published from the project owner's Railway workspace.
@@ -102,7 +102,7 @@ Add these variables in your hosting provider's environment/secrets settings. Use
 | `BOT_TOKEN` | Main bot token from [@BotFather](https://t.me/BotFather) |
 | `SESSION_STRING` | Authorized Pyrogram assistant session string |
 | `MONGO_DB_URI` | MongoDB connection URI |
-| `V3MUSIC_GITHUB_TOKEN` | Fine-grained GitHub token with **Contents: Read-only** access to the private V3 MUSIC core repository |
+| `V3MUSIC_GITHUB_TOKEN` | Optional maintainer-only token for direct private-core cloning. Customers should leave it unset. |
 
 ### Recommended and optional
 
@@ -136,12 +136,7 @@ A blank-value template is available in [`.env.example`](.env.example). Never com
 
 ### GitHub token permissions
 
-Create a fine-grained personal access token with:
-1. Repository access: **Only select repositories**.
-2. Select the private V3 MUSIC core repository.
-3. Repository permissions: **Contents — Read-only**.
-
-Set the token as `V3MUSIC_GITHUB_TOKEN` on your host. Do not paste it into this README, source code, Docker image, or public chat.
+Customers do not need to create a GitHub token. The maintainer adds one read-only token once as the `V3MUSIC_GITHUB_TOKEN` Actions secret in the public V3PLUGINS repository so GitHub Actions can build and publish the downloadable core bundle. Follow [Tokenless deployment](TOKENLESS_DEPLOYMENT.md). Never place the maintainer token in customer Railway variables or public source code.
 
 ---
 
@@ -154,7 +149,7 @@ Set the token as `V3MUSIC_GITHUB_TOKEN` on your host. Do not paste it into this 
 3. Select `GOVIND-BOTS/V3PLUGINS` and branch `main`.
 4. Set the service root directory to `/` (repository root).
 5. Railway will use the included `Dockerfile`.
-6. Add all required variables from the table above.
+6. Add the required Telegram, MongoDB and owner variables. Do not add `V3MUSIC_GITHUB_TOKEN` for a customer deployment.
 7. Deploy and open **Deployments → View Logs**.
 
 The container starts with `python launcher.py`. Check the logs for the private-core commit line:
@@ -274,7 +269,6 @@ BOT_TOKEN=YOUR_BOT_TOKEN
 SESSION_STRING=YOUR_SESSION_STRING
 MONGO_DB_URI=YOUR_MONGODB_URI
 OWNER_ID=YOUR_OWNER_ID
-V3MUSIC_GITHUB_TOKEN=YOUR_GITHUB_TOKEN
 ```
 
 Save the file, then protect it and build/start the container:
